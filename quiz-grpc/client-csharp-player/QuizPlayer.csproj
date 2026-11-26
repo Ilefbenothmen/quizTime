@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Mets la version de .NET installée chez toi : net8.0-windows, net9.0-windows, net10.0-windows... -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>QuizPlayer</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Trio cohérent : le runtime Protobuf, le client gRPC et l'outil de génération de code -->
+    <PackageReference Include="Google.Protobuf" Version="3.25.1" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.59.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.60.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Le MÊME contrat que le serveur Node.js et le client Python.
+         GrpcServices="Client" : on ne génère que les stubs clients (pas le code serveur). -->
+    <Protobuf Include="..\proto\quiz.proto" Link="Protos\quiz.proto" GrpcServices="Client" />
+  </ItemGroup>
+
+</Project>

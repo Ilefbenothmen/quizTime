@@ -1,0 +1,102 @@
+[
+  {
+    "text": "Quel protocole de transport utilise gRPC ?",
+    "choices": [
+      "HTTP/1.1",
+      "HTTP/2",
+      "FTP",
+      "SMTP"
+    ],
+    "correct_index": 1,
+    "time_limit_seconds": 15,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "Quel format de sérialisation gRPC utilise-t-il par défaut ?",
+    "choices": [
+      "JSON",
+      "XML",
+      "Protocol Buffers",
+      "YAML"
+    ],
+    "correct_index": 2,
+    "time_limit_seconds": 15,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "Quel type de RPC permet au client et au serveur d'échanger des messages en continu sur la même connexion ?",
+    "choices": [
+      "Unary",
+      "Server streaming",
+      "Client streaming",
+      "Bidirectional streaming"
+    ],
+    "correct_index": 3,
+    "time_limit_seconds": 20,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "Dans quel type de fichier décrit-on le contrat d'un service gRPC ?",
+    "choices": [
+      ".wsdl",
+      ".proto",
+      ".json",
+      ".yaml"
+    ],
+    "correct_index": 1,
+    "time_limit_seconds": 15,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "Que signifie SOA ?",
+    "choices": [
+      "Service Oriented Architecture",
+      "Simple Object Access",
+      "Secure Online Application",
+      "System Of Applications"
+    ],
+    "correct_index": 0,
+    "time_limit_seconds": 15,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "Quel code de statut gRPC correspond à une ressource introuvable ?",
+    "choices": [
+      "UNAUTHENTICATED",
+      "NOT_FOUND",
+      "DEADLINE_EXCEEDED",
+      "UNAVAILABLE"
+    ],
+    "correct_index": 1,
+    "time_limit_seconds": 15,
+    "points": 1000,
+    "type": "MULTIPLE_CHOICE"
+  },
+  {
+    "text": "gRPC fonctionne uniquement avec HTTP/1.1.",
+    "type": "MULTIPLE_CHOICE",
+    "choices": [
+      "Vrai",
+      "Faux"
+    ],
+    "correct_index": 1,
+    "time_limit_seconds": 10,
+    "points": 1000
+  },
+  {
+    "text": "Complète : gRPC sérialise ses messages avec ______.",
+    "type": "FILL_BLANK",
+    "accepted_answers": [
+      "Protobuf",
+      "Protocol Buffers",
+      "Protocol Buffer"
+    ],
+    "time_limit_seconds": 25,
+    "points": 1500
+  }
+]

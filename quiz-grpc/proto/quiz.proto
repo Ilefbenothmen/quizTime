@@ -1,0 +1,250 @@
+syntax = "proto3";
+
+package quiz.v1;
+
+option csharp_namespace = "Quiz.V1";
+
+// =====================================================================
+//  QuizLive : quiz multijoueur en temps réel (façon Kahoot)
+//  Un seul contrat .proto partagé par : serveur Node.js, client C#, client Python
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  1. AuthService : RPC unary. Le token JWT renvoyé est ensuite envoyé
+//     dans les metadata ("authorization: Bearer <token>") de chaque appel.
+// ---------------------------------------------------------------------
+service AuthService {
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest) returns (AuthResponse);
+}
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message AuthResponse {
+  string token = 1;
+  string user_id = 2;
+  string username = 3;
+}
+
+// ---------------------------------------------------------------------
+//  2. QuizService : catalogue de quiz.
+//     - CreateQuiz / ListQuizzes : unary
+//     - ImportQuestions : CLIENT streaming (import en masse de questions)
+// ---------------------------------------------------------------------
+service QuizService {
+  rpc CreateQuiz(CreateQuizRequest) returns (Quiz);
+  rpc ListQuizzes(ListQuizzesRequest) returns (ListQuizzesResponse);
+  rpc ImportQuestions(stream ImportQuestionRequest) returns (ImportSummary);
+}
+
+// Type de question, choisi par l'animateur
+enum QuestionType {
+  QUESTION_TYPE_UNSPECIFIED = 0;   // anciens clients : traité comme MULTIPLE_CHOICE
+  MULTIPLE_CHOICE = 1;             // QCM : 2 à 4 choix, 1 bonne réponse (le Vrai/Faux en est un cas particulier)
+  FILL_BLANK = 2;                  // réponse libre : le joueur saisit un texte
+}
+
+// Question complète : contient la bonne réponse, ne circule jamais vers les joueurs.
+message Question {
+  string id = 1;
+  string text = 2;
+  repeated string choices = 3;     // 2 à 4 choix (QCM)
+  int32 correct_index = 4;         // QCM
+  int32 time_limit_seconds = 5;    // temps pour répondre
+  int32 points = 6;                // points de base
+  QuestionType type = 7;
+  repeated string accepted_answers = 8;  // FILL_BLANK : réponses acceptées (sans tenir compte de la casse ni des accents)
+}
+
+message Quiz {
+  string id = 1;
+  string title = 2;
+  string owner_id = 3;
+  repeated Question questions = 4;
+}
+
+message CreateQuizRequest {
+  string title = 1;
+  repeated Question questions = 2;
+}
+
+message ListQuizzesRequest {}
+
+message ListQuizzesResponse {
+  repeated Quiz quizzes = 1;
+}
+
+message ImportQuestionRequest {
+  string quiz_id = 1;
+  Question question = 2;
+}
+
+message ImportSummary {
+  int32 received = 1;
+  int32 imported = 2;
+  int32 rejected = 3;
+  repeated string errors = 4;
+}
+
+// ---------------------------------------------------------------------
+//  3. GameService : parties en direct.
+//     - CreateRoom / JoinRoom : unary
+//     - Play : BIDIRECTIONAL streaming, un flux ouvert par participant
+//       pendant toute la partie.
+// ---------------------------------------------------------------------
+service GameService {
+  rpc CreateRoom(CreateRoomRequest) returns (Room);
+  rpc JoinRoom(JoinRoomRequest) returns (Room);
+  rpc Play(stream PlayerEvent) returns (stream GameEvent);
+}
+
+enum GameState {
+  GAME_STATE_UNSPECIFIED = 0;
+  LOBBY = 1;         // en attente des joueurs
+  QUESTION = 2;      // une question est en cours
+  RESULTS = 3;       // résultats intermédiaires
+  FINISHED = 4;
+}
+
+message CreateRoomRequest {
+  string quiz_id = 1;
+  bool exam_mode = 2;              // mode examen : les clients verrouillent leur fenêtre pendant la partie
+}
+
+message JoinRoomRequest {
+  string room_code = 1;
+}
+
+message Room {
+  string room_code = 1;            // ex. "A7K9"
+  string quiz_id = 2;
+  string host_id = 3;
+  GameState state = 4;
+  repeated string players = 5;
+  bool exam_mode = 6;
+}
+
+// ---- Client -> Serveur ----
+message PlayerEvent {
+  oneof event {
+    Join join = 1;                 // 1er message du flux : rattache le flux à la salle
+    StartGame start_game = 2;      // hôte uniquement
+    SubmitAnswer submit_answer = 3;
+    NextQuestion next_question = 4; // hôte uniquement
+    Leave leave = 5;
+  }
+}
+
+message Join {
+  string room_code = 1;
+}
+
+message StartGame {}
+
+message NextQuestion {}
+
+message SubmitAnswer {
+  string question_id = 1;
+  int32 choice_index = 2;          // QCM
+  string text_answer = 3;          // FILL_BLANK
+}
+
+message Leave {}
+
+// ---- Serveur -> Client ----
+message GameEvent {
+  oneof event {
+    PlayerJoined player_joined = 1;
+    PlayerLeft player_left = 2;
+    GameStarted game_started = 3;
+    PublicQuestion question = 4;      // diffusée à tous, SANS la bonne réponse
+    AnswerResult answer_result = 5;   // envoyée uniquement au joueur concerné
+    QuestionEnded question_ended = 6; // bonne réponse + classement, diffusé à tous
+    GameFinished game_finished = 7;
+    ErrorEvent error = 8;
+  }
+}
+
+message PlayerJoined {
+  string username = 1;
+  int32 players_count = 2;
+}
+
+message PlayerLeft {
+  string username = 1;
+  int32 players_count = 2;
+}
+
+message GameStarted {
+  int32 total_questions = 1;
+  bool exam_mode = 2;
+}
+
+// Version "publique" d'une question : pas de correct_index.
+message PublicQuestion {
+  string question_id = 1;
+  int32 number = 2;                 // numéro de la question (1..N)
+  int32 total = 3;
+  string text = 4;
+  repeated string choices = 5;
+  int32 time_limit_seconds = 6;
+  int64 deadline_unix_ms = 7;       // l'horloge du serveur fait foi
+  QuestionType type = 8;            // FILL_BLANK : "choices" est vide, le joueur saisit un texte
+}
+
+message AnswerResult {
+  string question_id = 1;
+  bool correct = 2;
+  int32 points_earned = 3;          // dépend de la rapidité
+  int32 total_score = 4;
+}
+
+message QuestionEnded {
+  string question_id = 1;
+  int32 correct_index = 2;
+  repeated int32 answers_per_choice = 3; // histogramme des réponses (QCM)
+  Leaderboard leaderboard = 4;
+  string correct_answer = 5;             // FILL_BLANK : réponse(s) acceptée(s), séparées par " / "
+}
+
+message GameFinished {
+  Leaderboard final_leaderboard = 1;
+}
+
+message ErrorEvent {
+  string code = 1;                  // ex. "ROOM_NOT_FOUND", "NOT_HOST"
+  string message = 2;
+}
+
+// ---------------------------------------------------------------------
+//  4. ScoreService : classements.
+//     - GetLeaderboard : unary
+//     - WatchLeaderboard : SERVER streaming (écran d'affichage, spectateurs)
+// ---------------------------------------------------------------------
+service ScoreService {
+  rpc GetLeaderboard(LeaderboardRequest) returns (Leaderboard);
+  rpc WatchLeaderboard(LeaderboardRequest) returns (stream Leaderboard);
+}
+
+message LeaderboardRequest {
+  string room_code = 1;
+}
+
+message LeaderboardEntry {
+  int32 rank = 1;
+  string username = 2;
+  int32 score = 3;
+}
+
+message Leaderboard {
+  string room_code = 1;
+  repeated LeaderboardEntry entries = 2;
+}

@@ -1,0 +1,2 @@
+obj\Release\net8.0-windows/Quiz.cs \
+obj\Release\net8.0-windows/QuizGrpc.cs: ../proto/quiz.proto

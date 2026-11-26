@@ -1,0 +1,18 @@
+{
+  "name": "quizlive-server",
+  "version": "0.1.0",
+  "description": "Serveur gRPC (Node.js) du quiz multijoueur QuizLive",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/store-persistence-test.js && node test/smoke-test.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "bcryptjs": "^3.0.3",
+    "jsonwebtoken": "^9.0.3"
+  }
+}
